@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car problem finder</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17212b;--muted:#566573;--line:#d5dce3;--sign:#00684a;--accent:#00684a;--warn:#ffd23f;--danger:#b3261e;--danger-bg:#fdecea;--shadow:0 1px 2px #0f1a2414,0 4px 14px #0f1a240d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10161c;--card:#1a222b;--ink:#e8edf2;--muted:#a4b1be;--line:#303c48;--sign:#075c42;--accent:#4cc79c;--danger:#ffb4ab;--danger-bg:#48201d;--shadow:none;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:48rem;margin:auto;padding:1.5rem 1rem 3rem}
+#f{background:var(--sign);color:#fff;border-radius:18px;padding:1.75rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem;outline:2px solid #ffffffd9;outline-offset:-8px;box-shadow:0 10px 30px #00382833}
+h1,.intro,.wide{grid-column:1/-1;margin:0}
+h1{font-size:clamp(1.6rem,6vw,2.3rem);line-height:1.15;letter-spacing:-.02em}
+.intro{margin-top:-.6rem;color:#ffffffd9}
+label{display:grid;gap:.3rem;font-weight:600;font-size:.9rem}
+input{font:inherit;width:100%;min-width:0;padding:.7rem .8rem;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:9px;padding:.75rem 1.25rem}
+#f button{grid-column:1/-1;background:var(--warn);color:#17212b;border:0}
+#f button:hover{filter:brightness(1.06)}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#status{color:var(--muted);font-size:.9rem;text-align:center;margin:1rem 0}
+#status.busy{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){#status.busy{animation:none}}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.25rem;margin:.85rem 0;box-shadow:var(--shadow);overflow-wrap:anywhere}
+article.recall{border-left:6px solid var(--warn)}
+h2{font-size:1.25rem;margin:2rem 0 0;letter-spacing:-.01em}
+h3{font-size:1.02rem;line-height:1.35;margin:0 0 .15rem}
+h4{margin:1.25rem 0 .5rem;font-size:.95rem}
+small{color:var(--muted)}p{margin:.6rem 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:.6rem;margin-top:.9rem}
+.stat{background:var(--bg);border-radius:10px;padding:.6rem .8rem;display:grid}
+.stat b{font-size:1.6rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr auto;gap:0 1rem;font-size:.9rem;margin-bottom:.55rem}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--accent)}
+.tag{display:inline-block;background:var(--danger-bg);color:var(--danger);font-size:.75rem;font-weight:700;border-radius:99px;padding:.05rem .6rem;margin-left:.5rem}
+.note{background:var(--bg);border-radius:9px;padding:.6rem .8rem}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.link{background:none;border:0;color:var(--accent);padding:.3rem 0 0;font-size:.9rem}
+.more{display:block;margin:auto;background:var(--card);color:var(--accent);border:1px solid var(--line)}
+@media (min-width:68rem){
+  main:has(#side:not(:empty)){max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 16rem;grid-template-rows:auto auto 1fr;column-gap:1.25rem;align-items:start}
+  main:has(#side:not(:empty))>*{grid-column:1}
+  main:has(#side:not(:empty))>#side{grid-column:2;grid-row:1/span 3;align-self:stretch}
+  #side article{position:sticky;top:1rem;margin:0;max-height:calc(100vh - 2rem);overflow:auto}
+}
+main{width:100%;min-width:0}
+textarea{font:inherit;width:100%;padding:.6rem;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+#noteForm{margin-top:.5rem}
+#noteForm button,#nameBox button{width:100%;background:var(--warn);color:#17212b;border:0;margin-top:.5rem}
+button:disabled{opacity:.5;cursor:default}
+#notes{padding:0 1rem 2rem}
+#notes h2{margin:0}
+.entry{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.6rem}
+.entry p{margin:.2rem 0 0;white-space:pre-wrap}
+dialog{border:0;border-radius:14px;padding:1.25rem;width:min(22rem,90vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+@media (min-width:52rem){
+  .page{display:flex;justify-content:center;align-items:flex-start;gap:.25rem;max-width:92rem;margin:auto}
+  .page main{flex:1;margin:0}
+  #notes{flex:0 0 18rem;position:sticky;top:0;max-height:100vh;overflow:auto;padding:1.5rem 1rem 1.5rem 0}
+  #notes article{margin:0}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<main>
+<form id="f">
+  <h1>Car problem finder</h1>
+  <p class="intro">Look up recalls and owner complaints filed with NHTSA. Only the make is required.</p>
+  <label>Year<input id="year" type="number" min="1950" max="2028" placeholder="Any recent"></label>
+  <label>Make<input id="make" required placeholder="Honda"></label>
+  <label>Model<input id="model" placeholder="Any model"></label>
+  <label class="wide">What are you looking for?<input id="q" placeholder="e.g. brakes squeal, AC not cold (leave blank for everything)"></label>
+  <button>Search problems</button>
+</form>
+<p id="status" role="status"></p>
+<aside id="side"></aside>
+<div id="out"></div>
+</main>
+<aside id="notes">
+  <article>
+    <h2>Community notes</h2>
+    <small>Posting as <strong id="who"></strong></small>
+    <button type="button" id="rename" class="link">Change name</button>
+    <form id="noteForm">
+      <textarea id="noteText" rows="3" maxlength="500" required aria-label="Your note" placeholder="Share a fix or a tip (public)"></textarea>
+      <button>Post note</button>
+    </form>
+    <p id="noteStatus" role="status"></p>
+    <div id="noteList"></div>
+  </article>
+</aside>
+</div>
+<dialog id="nameBox">
+  <form method="dialog">
+    <label>Pick a username<input id="name" maxlength="30" pattern=".*\S.*" required></label>
+    <p><small>It's shown next to your notes.</small></p>
+    <button>Continue</button>
+  </form>
+</dialog>
+<script>
+// Paste your Supabase details here so notes are shared with everyone
+const SUPABASE_URL = "";   // https://YOUR-PROJECT.supabase.co
+const SUPABASE_KEY = "";   // publishable key only, never the secret key
+const $ = id => document.getElementById(id);
+const groups = [
+  ["brake","braking"],["engine","motor","stall"],["transmission","gear","shift","powertrain","power train"],
+  ["ac","a/c","air conditioning","air conditioner"],["steering","steer"],["battery","electrical"],
+  ["airbag","air bag"],["light","headlight","lighting"],["gas","fuel"],["window","windshield","glass","visibility"]
+];
+const skip = new Set("the and not is my it a an of on in to with when car problem problems issue issues".split(" "));
+const has = (text, w) => new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + (w.length < 4 ? "($|[^a-z])" : ""), "i").test(text);
+
+function terms(q){
+  q = q.toLowerCase();
+  const words = q.split(/[^a-z0-9\/]+/).filter(w => w.length > 1 && !skip.has(w));
+  const found = groups.filter(g => g.some(w => has(q, w)));
+  const rest = words.filter(w => !found.some(g => g.some(x => x.includes(w)))).map(w => [w]);
+  return found.concat(rest);
+}
+function rank(items, t, title, body){
+  return items.map(x => ({x, score: t.reduce((s,g) =>
+      s + (g.some(w => has(title(x), w)) ? 3 : 0) + (g.some(w => has(body(x), w)) ? 1 : 0), 0)}))
+    .filter(r => !t.length || r.score)
+    .sort((a,b) => b.score - a.score || (b.x.crash||b.x.fire ? 1:0) - (a.x.crash||a.x.fire ? 1:0))
+    .map(r => r.x);
+}
+function el(tag, text, parent, cls){
+  const e = document.createElement(tag);
+  e.textContent = text || "";
+  if (cls) e.className = cls;
+  parent.appendChild(e);
+  return e;
+}
+// NHTSA sends component names in capitals
+const tidy = s => (s || "Not specified").toLowerCase().replace(/^./, c => c.toUpperCase()).replace(/([:,])(?=\S)/g, "$1 ");
+function summary(recalls, complaints){
+  const box = el("article", "", $("side"));
+  el("h2", "Summary of your search", box).style.marginTop = 0;
+  const sum = k => complaints.reduce((n,c) => n + (Number(c[k]) || 0), 0);
+  const stats = el("div", "", box, "stats");
+  [["Recalls", recalls.length], ["Complaints", complaints.length],
+   ["With a crash", complaints.filter(c => c.crash).length], ["With a fire", complaints.filter(c => c.fire).length],
+   ["Injuries", sum("numberOfInjuries")], ["Deaths", sum("numberOfDeaths")]].forEach(([label, n]) => {
+    const tile = el("div", "", stats, "stat");
+    el("b", n.toLocaleString(), tile);
+    el("span", label, tile);
+  });
+  const top = (title, values) => {
+    const counts = {};
+    values.filter(Boolean).forEach(v => counts[v] = (counts[v] || 0) + 1);
+    const rows = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0,5);
+    if (!rows.length) return;
+    el("h4", title, box);
+    rows.forEach(([k,n]) => {
+      const row = el("div", "", box, "row");
+      el("span", tidy(k), row);
+      el("strong", n.toLocaleString(), row);
+      el("div", "", row, "bar").style.width = `${n / rows[0][1] * 100}%`;
+    });
+  };
+  top("Most complained-about areas", complaints.flatMap(c => [...new Set((c.components || "").split(",").map(v => v.trim()))]));
+  top("Recalled parts", recalls.map(r => r.Component));
+}
+function section(name, list, draw){
+  el("h2", `${name} (${list.length} ${list.length === 1 ? "match" : "matches"})`, $("out"));
+  let shown = 0;
+  const box = el("div", "", $("out"));
+  const more = el("button", "Show more", $("out"), "more");
+  const next = () => {
+    list.slice(shown, shown += 8).forEach(x => draw(x, box));
+    more.hidden = shown >= list.length;
+  };
+  more.onclick = next;
+  next();
+}
+async function get(kind, params){
+  const r = await fetch(`https://api.nhtsa.gov/${kind}/${kind}ByVehicle?${params}`);
+  const data = await r.json().catch(() => null);
+  if (!data || !Array.isArray(data.results)) throw new Error(`NHTSA returned status ${r.status}`);
+  return data.results;
+}
+const newest = new Date().getFullYear() + 1;
+// Run fn over items, a few at a time
+async function pool(items, fn){
+  let i = 0;
+  await Promise.all(Array.from({length:6}, async () => {
+    while (i < items.length) await fn(items[i++]);
+  }));
+}
+// NHTSA only answers for one year + make + model, so blanks become several lookups
+async function search(make, model, year, stale, progress){
+  const years = year ? [year] : Array.from({length: model ? 10 : 3}, (_, i) => String(newest - i));
+  const vehicles = [];
+  let failed = 0;
+  if (model) years.forEach(y => vehicles.push({make, model, modelYear:y}));
+  else await pool(years, async y => {
+    const names = new Set();
+    for (const issueType of ["r","c"]) {
+      if (stale()) return;
+      try {
+        const r = await fetch(`https://api.nhtsa.gov/products/vehicle/models?${new URLSearchParams({modelYear:y, make, issueType})}`);
+        (await r.json()).results.forEach(m => names.add(m.model));
+      } catch { failed++; }
+    }
+    names.forEach(m => vehicles.push({make, model:m, modelYear:y}));
+  });
+  const recalls = new Map(), complaints = new Map();
+  let done = 0;
+  const jobs = vehicles.flatMap(v => ["recalls","complaints"].map(kind => ({kind, v})));
+  await pool(jobs, async ({kind, v}) => {
+    if (stale()) return;
+    try {
+      const map = kind === "recalls" ? recalls : complaints;
+      (await get(kind, new URLSearchParams(v))).forEach(x => {
+        const key = (kind === "recalls" ? x.NHTSACampaignNumber : x.odiNumber) || x;
+        if (!map.has(key)) map.set(key, {...x, vehicles:new Set()});
+        map.get(key).vehicles.add(`${v.modelYear} ${v.model.toUpperCase()}`);
+      });
+    } catch (err) {
+      failed++;
+      if (jobs.length === 2) throw err;
+    }
+    if (!stale()) progress(++done, jobs.length);
+  });
+  if (failed && !recalls.size && !complaints.size) throw new Error("NHTSA lookups did not go through");
+  return {recalls:[...recalls.values()], complaints:[...complaints.values()], failed, years};
+}
+let latest = 0;
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const id = ++latest;
+  const make = $("make").value.trim(), model = $("model").value.trim(), year = $("year").value;
+  const t = terms($("q").value);
+  $("out").textContent = "";
+  $("side").textContent = "";
+  $("status").textContent = "Searching NHTSA…";
+  $("status").className = "busy";
+  try {
+    const {recalls, complaints, failed, years} = await search(make, model, year, () => id !== latest,
+      (done, total) => $("status").textContent = `Searching NHTSA… ${done} of ${total}`);
+    if (id !== latest) return;
+    $("status").className = "";
+    const scope = year ? "" : `Searched model years ${years[years.length - 1]} to ${years[0]}. `;
+    const gaps = failed ? `${failed} lookups failed, so results are incomplete. ` : "";
+    $("status").textContent = scope + gaps + (recalls.length || complaints.length
+      ? "Complaints are owner reports and mostly unverified. Check your VIN at nhtsa.gov/recalls for open recalls."
+      : "Nothing found. Check the spelling.");
+    const r = rank(recalls, t, x => x.Component || "", x => `${x.Summary} ${x.Consequence}`);
+    const c = rank(complaints, t, x => x.components || "", x => x.summary || "");
+    if (recalls.length || complaints.length) summary(r, c);
+    section("Recalls", r, (x, box) => {
+      const a = el("article", "", box, "recall");
+      el("h3", tidy(x.Component), a);
+      el("small", `${[...x.vehicles].sort().join(", ")} · Campaign ${x.NHTSACampaignNumber}`, a);
+      el("p", x.Summary, a);
+      el("p", `Risk: ${x.Consequence || "not listed"}`, a);
+      el("p", `Fix: ${x.Remedy || "not listed"}`, a, "note");
+    });
+    section("Owner complaints", c, (x, box) => {
+      const a = el("article", "", box);
+      el("h3", tidy(x.components), a);
+      el("small", `${[...x.vehicles].join(", ")} · Filed ${x.dateComplaintFiled || "date unknown"}`, a);
+      if (x.crash) el("span", "Crash", a, "tag");
+      if (x.fire) el("span", "Fire", a, "tag");
+      const text = el("p", x.summary, a, "clamp");
+      if ((x.summary || "").length > 320) {
+        const btn = el("button", "Read more", a, "link");
+        btn.onclick = () => btn.textContent = text.classList.toggle("clamp") ? "Read more" : "Show less";
+      }
+    });
+  } catch (err) {
+    if (id !== latest) return;
+    $("status").className = "";
+    $("status").textContent = `Search failed: ${err.message}. Check your connection and the spelling, then try again.`;
+  }
+};
+
+// Community notes
+const ready = SUPABASE_URL && SUPABASE_KEY;
+const api = (query, options = {}) => fetch(`${SUPABASE_URL}/rest/v1/notes${query}`, {
+  ...options, headers: {apikey: SUPABASE_KEY, "Content-Type": "application/json"}
+}).then(r => { if (!r.ok) throw new Error(`status ${r.status}`); return r; });
+let username = "";
+try { username = localStorage.getItem("username") || ""; } catch {}
+function askName(){
+  $("name").value = username;
+  $("nameBox").showModal();
+}
+$("nameBox").onclose = () => {
+  username = $("name").value.trim() || username || "Anonymous";
+  $("who").textContent = username;
+  try { localStorage.setItem("username", username); } catch {}
+};
+$("rename").onclick = askName;
+$("who").textContent = username;
+if (!username) askName();
+
+async function loadNotes(){
+  try {
+    const notes = await (await api("?select=username,body,created_at&order=created_at.desc&limit=100")).json();
+    $("noteList").textContent = "";
+    notes.forEach(n => {
+      const item = el("div", "", $("noteList"), "entry");
+      el("strong", n.username, item);
+      el("small", ` · ${new Date(n.created_at).toLocaleDateString()}`, item);
+      el("p", n.body, item);
+    });
+    $("noteStatus").textContent = notes.length ? "" : "No notes yet.";
+  } catch (err) {
+    $("noteStatus").textContent = `Couldn't load notes: ${err.message}.`;
+  }
+}
+$("noteForm").onsubmit = async e => {
+  e.preventDefault();
+  const body = $("noteText").value.trim();
+  if (!body) return;
+  const button = e.submitter;
+  button.disabled = true;
+  try {
+    await api("", {method: "POST", body: JSON.stringify({username, body})});
+    $("noteText").value = "";
+    await loadNotes();
+  } catch (err) {
+    $("noteStatus").textContent = `Couldn't post: ${err.message}. Your text is still here.`;
+  }
+  button.disabled = false;
+};
+if (ready) {
+  loadNotes();
+  setInterval(loadNotes, 30000);
+} else {
+  $("noteStatus").textContent = "Notes aren't connected yet.";
+  $("noteForm").querySelector("button").disabled = true;
+}
+</script>
+</body>
+</html>
